@@ -10,7 +10,7 @@ const OrderSchema = new mongoose.Schema({
         }
     ],
     totalAmount: { type: Number, required: true },
-    status: { type: String, default: 'Pending' }, // Pending, Completed
+    status: { type: String, default: 'Delivered' }, //  Delivered
     date: { type: Date, default: Date.now }
 });
 

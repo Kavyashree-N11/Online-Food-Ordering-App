@@ -12,7 +12,7 @@ const Order = require('./models/Order');
 
 const app = express();
 
-// Middleware
+// --- Middleware ---
 app.use(express.json());
 app.use(cors());
 
@@ -35,7 +35,7 @@ const authMiddleware = (req, res, next) => {
     }
 };
 
-// --- Routes ---
+// ================= ROUTES =================
 
 // 1. Auth: Register
 app.post('/api/auth/register', async (req, res) => {
@@ -93,10 +93,9 @@ app.get('/api/items', async (req, res) => {
     }
 });
 
-// 4. Seed Menu Items (UPDATED WITH MORE ITEMS)
+// 4. Seed Menu Items (Reset Database with New Items)
 app.post('/api/items/seed', async (req, res) => {
     try {
-        // Clear existing items to avoid duplicates
         await Item.deleteMany({}); 
 
         const sampleItems = [
@@ -146,5 +145,35 @@ app.get('/api/orders', authMiddleware, async (req, res) => {
     }
 });
 
+// 7. Delete One Order (User)
+app.delete('/api/orders/:id', authMiddleware, async (req, res) => {
+    try {
+        const order = await Order.findById(req.params.id);
+        if (!order) return res.status(404).json({ msg: 'Order not found' });
+
+        if (order.userId.toString() !== req.user.id) {
+            return res.status(401).json({ msg: 'User not authorized' });
+        }
+
+        await Order.findByIdAndDelete(req.params.id);
+        res.json({ msg: 'Order removed' });
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server Error');
+    }
+});
+
+// 8. Admin: Clear ALL Orders (Temporary Route for Debugging)
+app.delete('/api/admin/clear-orders', async (req, res) => {
+    try {
+        await Order.deleteMany({});
+        res.json({ msg: "All orders have been deleted from the database" });
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server Error');
+    }
+});
+
+// --- Server Start ---
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server started on port ${PORT}`));
